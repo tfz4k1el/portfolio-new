@@ -346,7 +346,7 @@ html, body {
   [data-el="left"] > div:first-child {
     align-self: start;
   }
-  [data-el="nowplaying"] {
+  [data-el="stack-tags"] {
     align-self: end;
   }
   [data-el="projects"] {
@@ -397,7 +397,7 @@ html, body {
   [data-row="2"], [data-row="3"] {
     display: none !important;
   }
-  [data-el="nowplaying"] {
+  [data-el="stack-tags"] {
     margin-top: 40px;
   }
 }
@@ -432,7 +432,7 @@ html, body {
   [data-row="2"], [data-row="3"] {
     display: none !important;
   }
-  [data-el="nowplaying"] {
+  [data-el="stack-tags"] {
     margin-top: 36px;
     padding-bottom: 16px;
   }

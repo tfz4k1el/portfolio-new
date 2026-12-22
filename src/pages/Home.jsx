@@ -2,8 +2,17 @@ import React, { useEffect, useRef, useState, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import SwarmRebuildLoader from "../components/SwarmRebuildLoader";
 
-const LASTFM_USER = "Zafkiel69";
-const LASTFM_KEY = "c34fdb3897e465413e4fbf9d94b8da85";
+const README_TAGS = [
+  { label: "Figma", color: "#f34951" },
+  { label: "After Effects", color: "#7aa2f7" },
+  { label: "React", color: "#7dcfff" },
+  { label: "TypeScript", color: "#7aa2f7" },
+  { label: "Kotlin", color: "#bb9af7" },
+  { label: "Java", color: "#e0af68" },
+  { label: "Arch Linux", color: "#7aa2f7" },
+  { label: "Hyprland", color: "#9ece6a" },
+  { label: "Neovim", color: "#9ece6a" },
+];
 
 // ============================================================================
 // RESUME LINK CONFIGURATION
@@ -86,9 +95,6 @@ export default function Home({ onShowBg }) {
 
   const [socialsOpen, setSocialsOpen] = useState(false);
   const [blogOpen, setBlogOpen] = useState(false);
-  const [nowPlaying, setNowPlaying] = useState(null);
-  const [nowArtist, setNowArtist] = useState(null);
-  const [isLive, setIsLive] = useState(false);
 
   // Preloader state
   const [loadingPercent, setLoadingPercent] = useState(hasInitialRebuildFinished ? 100 : 0);
@@ -190,46 +196,20 @@ export default function Home({ onShowBg }) {
         if (img.complete) resolve();
       });
 
-    // 3. Fetch real Last.fm track during staging
-    const fetchLastFm = async () => {
-      if (!LASTFM_USER || !LASTFM_KEY) return;
-      try {
-        const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 1400);
-        const res = await fetch(
-          `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${LASTFM_USER}&api_key=${LASTFM_KEY}&format=json&limit=1`,
-          { signal: controller.signal }
-        );
-        clearTimeout(timeout);
-        if (!res.ok) return;
-        const d = await res.json();
-        const tracks = d.recenttracks && d.recenttracks.track;
-        const track = Array.isArray(tracks) ? tracks[0] : tracks;
-        if (track && !cancelled) {
-          setNowPlaying(track.name);
-          setNowArtist((track.artist || {})["#text"] || "");
-          setIsLive(Boolean((track["@attr"] || {}).nowplaying));
-        }
-      } catch (_) {
-        // failed silently, no hardcoding
-      }
-    };
-
     const runStaging = async () => {
       setLoadingPercent(30);
       const fontPromise = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
       const imagePromises = Promise.all(imageUrls.map(preloadImg));
-      const lastFmPromise = fetchLastFm();
 
       Promise.all([imagePromises, fontPromise]).then(() => {
         if (!cancelled) setLoadingPercent(75);
       });
 
-      await Promise.allSettled([imagePromises, fontPromise, lastFmPromise]);
+      await Promise.allSettled([imagePromises, fontPromise]);
       if (cancelled) return;
 
       setLoadingPercent(100);
-      // Ensure React commits nowPlaying & DOM nodes, then mount swarm rebuild loader
+      // Ensure React commits DOM nodes, then mount swarm rebuild loader
       // Preloader remains visible until SwarmRebuildLoader signals onReady (zero-flash hand-off)
       setTimeout(() => {
         if (!cancelled) {
@@ -409,29 +389,6 @@ export default function Home({ onShowBg }) {
     }
   }, [swarmActive, isLoaded, measure, startLoop, strips, onShowBg]);
 
-  // Periodic Last.fm live track fetch
-  useEffect(() => {
-    if (!LASTFM_USER || !LASTFM_KEY) return;
-    const fetchNow = () => {
-      fetch(
-        `https://ws.audioscrobbler.com/2.0/?method=user.getrecenttracks&user=${LASTFM_USER}&api_key=${LASTFM_KEY}&format=json&limit=1`
-      )
-        .then((r) => r.json())
-        .then((d) => {
-          const tracks = d.recenttracks && d.recenttracks.track;
-          const track = Array.isArray(tracks) ? tracks[0] : tracks;
-          if (!track) return;
-          setNowPlaying(track.name);
-          setNowArtist((track.artist || {})["#text"] || "");
-          setIsLive(Boolean((track["@attr"] || {}).nowplaying));
-        })
-        .catch(() => {});
-    };
-
-    const interval = setInterval(fetchNow, 30000);
-    return () => clearInterval(interval);
-  }, []);
-
   // Hover handlers for drifting panel
   const handleEnter = (e) => {
     if (isCollapsingRef.current || !hasInitialRebuildFinished) return;
@@ -499,9 +456,6 @@ export default function Home({ onShowBg }) {
       goToProjects();
     }
   };
-
-  const nowLabel = nowPlaying && !isLive ? "LAST PLAYED" : "NOW PLAYING";
-  const nowTrack = nowPlaying ? `${nowPlaying} — ${nowArtist}` : "";
 
   const handleVideoMetadata = (e) => {
     e.currentTarget.muted = true;
@@ -886,11 +840,11 @@ export default function Home({ onShowBg }) {
         </div>
 
         <div
-          data-el="nowplaying"
+          data-el="stack-tags"
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: "8px",
+            gap: "10px",
             padding: "4px 0",
           }}
         >
@@ -904,19 +858,48 @@ export default function Home({ onShowBg }) {
               color: "#8a8a8a",
             }}
           >
-            {nowLabel}
+            STACK
           </span>
-          <span
+          <div
             style={{
-              fontFamily: "'Geist', sans-serif",
-              fontWeight: 600,
-              fontSize: "16px",
-              lineHeight: "100%",
-              color: "#ffffff",
+              display: "flex",
+              flexWrap: "wrap",
+              gap: "6px",
+              maxWidth: "460px",
             }}
           >
-            {nowTrack}
-          </span>
+            {README_TAGS.map((tag) => (
+              <span
+                key={tag.label}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "4px 9px",
+                  background: "#0b0c10",
+                  border: "1px solid rgba(226, 232, 255, 0.1)",
+                  fontFamily: "'Geist Mono', ui-monospace, monospace",
+                  fontSize: "12px",
+                  lineHeight: "1.2",
+                  letterSpacing: "0.02em",
+                  color: "#e2e8ff",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <span
+                  aria-hidden="true"
+                  style={{
+                    width: "6px",
+                    height: "6px",
+                    borderRadius: "50%",
+                    background: tag.color,
+                    flexShrink: 0,
+                  }}
+                />
+                {tag.label}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 

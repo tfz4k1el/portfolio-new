@@ -36,7 +36,7 @@ export const BACKGROUND_THEMES = {
 };
 
 // Switch active background theme here: "default" | "ayanami" | "nier"
-export const ACTIVE_THEME = "nier";
+export const ACTIVE_THEME = "ayanami";
 
 export default function HarnessBackground({ visible: propVisible = true, theme = ACTIVE_THEME }) {
   const palette = BACKGROUND_THEMES[theme] || BACKGROUND_THEMES.default;
